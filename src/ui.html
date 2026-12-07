@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkSwitch</title>
+<style>
+:root {
+  --bg: #f3f4f7; --card: #ffffff; --text: #16181d; --muted: #686e7c; --line: #e2e4ea; --soft: #f0f1f5;
+  --accent: #2f6bff; --accent-text: #ffffff; --excellent: #16a34a; --good: #5e9e14; --fair: #d18200; --poor: #dc2c2c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171c; --card: #1e2127; --text: #e8eaef; --muted: #959baa; --line: #2b2f38; --soft: #262a32;
+    --accent: #5a8bff; --accent-text: #0d1220; --excellent: #34c46c; --good: #8cc43a; --fair: #f0a43a; --poor: #f25c5c;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+body { padding: 22px 26px 18px; user-select: none; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; }
+.mark svg { width: 20px; height: 20px; stroke: var(--accent-text); }
+h1 { font-size: 19px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+.tagline { color: var(--muted); font-size: 12.5px; }
+.now { display: flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13px; }
+.now b { font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.banner { display: none; margin: -6px 0 16px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 13px; }
+.banner.show { display: block; }
+.banner.error { border-color: var(--poor); color: var(--poor); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; transition: border-color .2s; }
+.card.best { border-color: var(--excellent); }
+.card.off { opacity: .62; }
+.head { display: flex; gap: 12px; align-items: center; }
+.tile { width: 40px; height: 40px; border-radius: 11px; background: var(--soft); display: grid; place-items: center; flex: none; }
+.tile svg { width: 21px; height: 21px; stroke: var(--text); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.title { min-width: 0; flex: 1; }
+.name { font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badges { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; display: none; }
+.badge.show { display: inline-block; }
+.badge.use { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.badge.top { background: color-mix(in srgb, var(--excellent) 16%, transparent); color: var(--excellent); }
+.grade { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+.grade .hint { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.metric .v { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.metric .v small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.metric .l { font-size: 11.5px; color: var(--muted); }
+canvas { width: 100%; height: 46px; display: block; border-radius: 8px; background: var(--soft); }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.detail { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid transparent; border-radius: 8px; padding: 7px 14px; cursor: pointer; background: var(--accent); color: var(--accent-text); white-space: nowrap; }
+button:hover:not(:disabled) { filter: brightness(1.08); }
+button:disabled { cursor: default; background: var(--soft); color: var(--muted); }
+button.ghost { background: transparent; border-color: var(--line); color: var(--text); }
+section.wifi, section.dl { margin-top: 22px; }
+.dlbox { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.dl-text { color: var(--muted); font-size: 12.5px; }
+.dl-text b { color: var(--text); font-weight: 600; user-select: text; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { background: transparent; border-color: var(--line); color: var(--text); font-weight: 500; }
+.seg button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.dl-status { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.dl-status.err, .dl-warn { color: var(--fair); }
+.dl-warn { font-size: 12.5px; display: none; }
+.dl-warn.show { display: block; }
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.section-head h2 { font-size: 14px; margin: 0; font-weight: 600; }
+.nets { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.net { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--line); }
+.net:first-child { border-top: 0; }
+.net .ssid { flex: 1; font-weight: 600; }
+.net .sig { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.empty { padding: 14px 16px; color: var(--muted); font-size: 13px; }
+footer { margin-top: 18px; color: var(--muted); font-size: 11.5px; display: flex; justify-content: space-between; gap: 16px; }
+.brand { cursor: pointer; }
+button.foot-link { padding: 0; border: 0; background: none; color: var(--muted); font-size: inherit; font-weight: 400; }
+button.foot-link:hover { color: var(--accent); filter: none; }
+.about { width: min(480px, calc(100vw - 32px)); padding: 26px 26px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--text); box-shadow: 0 24px 80px rgba(0, 0, 0, .35); }
+.about::backdrop { background: rgba(10, 12, 16, .45); backdrop-filter: blur(3px); }
+.about[open] { animation: pop .22s cubic-bezier(.2, .7, .2, 1); }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+.about button.x { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; background: transparent; color: var(--muted); }
+.about button.x:hover { background: var(--soft); color: var(--text); filter: none; }
+.about-head { display: flex; align-items: center; gap: 14px; }
+.about-head .mark { width: 56px; height: 56px; border-radius: 15px; }
+.about-head .mark svg { width: 30px; height: 30px; }
+.about-head h2 { margin: 0; font-size: 23px; font-weight: 650; letter-spacing: -.02em; }
+.about-head p { margin: 2px 0 0; color: var(--muted); }
+.lede { margin: 16px 0 4px; color: var(--muted); }
+.about h3 { margin: 18px 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.credits { display: grid; gap: 8px; }
+.credit { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; transition: background .15s; }
+.credit:hover { background: var(--soft); }
+.avatar { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; }
+.avatar.gh { background: var(--text); color: var(--card); }
+.avatar.gh svg { width: 21px; height: 21px; }
+.avatar.sci { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.avatar.sci img { width: 32px; height: 32px; }
+.who { flex: 1; display: grid; line-height: 1.3; }
+.who b { font-weight: 600; }
+.who small { color: var(--muted); font-size: 12.5px; }
+.credit .out { color: var(--muted); }
+.update { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.update p { margin: 0; color: var(--muted); }
+.update p.ok { color: var(--excellent); font-weight: 600; }
+.update p.alert { color: var(--poor); }
+.update .rel { max-height: 120px; overflow: auto; padding-left: 10px; border-left: 2px solid var(--line); white-space: pre-wrap; font-size: 13px; color: var(--muted); user-select: text; }
+.up-actions { display: flex; align-items: center; gap: 14px; }
+.up-actions button:disabled { opacity: .6; cursor: progress; background: var(--accent); color: var(--accent-text); }
+.up-actions a, .about-foot a { color: var(--muted); text-decoration: none; }
+.about-foot { display: flex; gap: 18px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
+.up-actions a:hover, .about-foot a:hover { color: var(--text); }
+.loading { color: var(--muted); padding: 40px 0; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand" data-about title="About LinkSwitch">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M4 18V14M9.3 18V10M14.6 18V6M20 18V3"/></svg></div>
+    <div><h1>LinkSwitch</h1><div class="tagline">Live quality of every internet connection</div></div>
+  </div>
+  <div class="now"><span class="dot" id="nowDot"></span><span>Internet now: <b id="nowName">—</b></span></div>
+</header>
+<div class="banner" id="banner"></div>
+<div class="grid" id="grid"><div class="loading">Looking for connections…</div></div>
+<section class="dl">
+  <div class="section-head"><h2>Downloads</h2><span class="dl-status" id="dlStatus"></span></div>
+  <div class="dlbox">
+    <div class="dl-text">Apps set to the SOCKS5 proxy <b>127.0.0.1:1080</b>, like AB Download Manager, download through:</div>
+    <div class="seg" id="dlSeg"></div>
+    <div class="dl-warn" id="dlWarn"></div>
+  </div>
+</section>
+<section class="wifi">
+  <div class="section-head"><h2>Other saved Wi-Fi networks nearby</h2><button class="ghost" id="rescan">Rescan</button></div>
+  <div class="nets" id="nets"><div class="empty">Scanning…</div></div>
+</section>
+<footer><span>Ping is measured 4 times a second with UDP over the last 30 seconds. After switching, games keep their old connection until they reconnect.</span><span>LinkSwitch {{VERSION}} · <button class="foot-link" data-about>About and updates</button></span></footer>
+
+<dialog class="about" id="about" aria-labelledby="about-title">
+  <button class="x" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  <div class="about-head">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M4 18V14M9.3 18V10M14.6 18V6M20 18V3"/></svg></div>
+    <div><h2 id="about-title">LinkSwitch</h2><p>Version {{VERSION}}</p></div>
+  </div>
+  <p class="lede">Shows the live quality of every internet connection, points out the best one for gaming and switches to it in one click. Free and open source under the MIT License.</p>
+  <h3>Made by</h3>
+  <div class="credits">
+    <a class="credit" href="https://github.com/ebrahimhaghighat77" target="_blank" rel="noopener">
+      <span class="avatar gh"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></span>
+      <span class="who"><b>Ebrahim</b><small>github.com/ebrahimhaghighat77</small></span>
+      <span class="out" aria-hidden="true">↗</span>
+    </a>
+    <a class="credit" href="https://github.com/SciDev-Team" target="_blank" rel="noopener">
+      <span class="avatar sci"><img src="{{SCIDEV_PNG}}" alt=""></span>
+      <span class="who"><b>SciDev Team</b><small>github.com/SciDev-Team</small></span>
+      <span class="out" aria-hidden="true">↗</span>
+    </a>
+  </div>
+  <h3>Updates</h3>
+  <div class="update" id="update" aria-live="polite">
+    <p id="up-msg">LinkSwitch can check GitHub for a newer version and install it for you.</p>
+    <div class="up-actions"><button id="up-btn" data-step="check">Check for updates</button></div>
+  </div>
+  <div class="about-foot">
+    <a href="https://github.com/ebrahimhaghighat77/LinkSwitch" target="_blank" rel="noopener">Source code</a>
+    <a href="https://github.com/ebrahimhaghighat77/LinkSwitch/releases" target="_blank" rel="noopener">All releases</a>
+    <a href="https://scidev.ir/" target="_blank" rel="noopener">scidev.ir</a>
+  </div>
+</dialog>
+
+<template id="cardTpl">
+  <div class="card">
+    <div class="head">
+      <div class="tile"></div>
+      <div class="title"><div class="name"></div><div class="sub"></div></div>
+      <div class="badges"><span class="badge use">In use</span><span class="badge top">Best for gaming</span></div>
+    </div>
+    <div class="grade"><span class="dot"></span><span class="word"></span><span class="hint"></span></div>
+    <div class="metrics">
+      <div class="metric"><div class="v" data-k="ping"></div><div class="l">Ping</div></div>
+      <div class="metric"><div class="v" data-k="jitter"></div><div class="l">Jitter</div></div>
+      <div class="metric"><div class="v" data-k="loss"></div><div class="l">Packet loss</div></div>
+      <div class="metric"><div class="v" data-k="p95"></div><div class="l">Worst 5%</div></div>
+    </div>
+    <canvas></canvas>
+    <div class="foot"><span class="detail"></span><button></button></div>
+  </div>
+</template>
+
+<script>
+const ICONS = {
+  wifi: '<svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 15.9a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.2" r="1.1" fill="currentColor"/></svg>',
+  cable: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="12" rx="2"/><path d="M8 15v3h8v-3M12 18v3M8 7v3M12 7v3M16 7v3"/></svg>',
+  usb: '<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="7" rx="1.5"/><path d="M9 6h1M14 6h1M6 9.5h12v6a6 6 0 0 1-12 0z M12 21.5v-2"/></svg>',
+};
+const WORDS = { excellent: 'Excellent', good: 'Good', fair: 'Fair', poor: 'Poor' };
+const HINTS = { excellent: 'great for gaming', good: 'fine for gaming', fair: 'expect some lag', poor: 'not good for gaming' };
+const cards = new Map();
+let busy = false, last = null;
+const $ = (id) => document.getElementById(id);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function title(l) { return l.kind === 'wifi' && l.ssid ? l.ssid : l.alias; }
+
+function sub(l) {
+  const parts = [];
+  if (l.kind === 'wifi' && l.ssid) parts.push(l.alias);
+  if (l.isp) parts.push(l.isp);
+  parts.push(l.desc);
+  return parts.join(' · ');
+}
+
+function banner(text, error) {
+  const b = $('banner');
+  b.textContent = text || '';
+  b.className = 'banner' + (text ? ' show' : '') + (error ? ' error' : '');
+}
+
+function setMetric(el, value, unit) {
+  el.innerHTML = value == null ? '<small>—</small>' : `${value}<small>${unit}</small>`;
+}
+
+function spark(canvas, stats) {
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const hist = (stats && stats.history) || [];
+  if (!hist.length) return;
+  const top = Math.max(100, ((stats.p95 || 0) * 1.25));
+  const step = w / 119, x0 = w - (hist.length - 1) * step;
+  g.fillStyle = css('--poor');
+  hist.forEach((v, i) => { if (v == null) g.fillRect(x0 + i * step - 1, 0, 2, h); });
+  g.strokeStyle = css('--accent');
+  g.lineWidth = 1.6;
+  g.lineJoin = 'round';
+  g.beginPath();
+  let pen = false;
+  hist.forEach((v, i) => {
+    if (v == null) { pen = false; return; }
+    const x = x0 + i * step, y = h - 4 - Math.min(v, top) / top * (h - 8);
+    pen ? g.lineTo(x, y) : g.moveTo(x, y);
+    pen = true;
+  });
+  g.stroke();
+}
+
+function makeCard(alias) {
+  const el = $('cardTpl').content.firstElementChild.cloneNode(true);
+  el.querySelector('button').addEventListener('click', () => useLink(alias));
+  return el;
+}
+
+function renderCard(el, l, s) {
+  const st = l.stats, inUse = s.active === l.alias, isBest = s.best === l.alias && s.links.filter(x => x.stats && x.stats.score != null).length > 1;
+  el.classList.toggle('best', isBest);
+  el.classList.toggle('off', l.status !== 'Up');
+  el.querySelector('.tile').innerHTML = ICONS[l.kind];
+  el.querySelector('.name').textContent = title(l);
+  el.querySelector('.sub').textContent = sub(l);
+  el.querySelector('.badge.use').classList.toggle('show', inUse);
+  el.querySelector('.badge.top').classList.toggle('show', isBest);
+  const dot = el.querySelector('.grade .dot'), word = el.querySelector('.grade .word'), hint = el.querySelector('.grade .hint');
+  let gradeKey = null;
+  if (l.status === 'Disabled') { word.textContent = 'Turned off'; hint.textContent = 'enable it to measure'; }
+  else if (l.status !== 'Up') { word.textContent = 'Not connected'; hint.textContent = l.kind === 'cable' ? 'check the cable' : ''; }
+  else if (!l.gw) { word.textContent = 'No internet'; hint.textContent = 'no gateway on this connection'; }
+  else if (!st || !st.ready) { word.textContent = 'Measuring…'; hint.textContent = ''; }
+  else { gradeKey = st.grade; word.textContent = WORDS[st.grade]; hint.textContent = HINTS[st.grade]; }
+  dot.style.background = gradeKey ? css('--' + gradeKey) : css('--muted');
+  word.style.color = gradeKey ? css('--' + gradeKey) : '';
+  const ready = st && st.ready;
+  setMetric(el.querySelector('[data-k=ping]'), ready ? st.ping : null, 'ms');
+  setMetric(el.querySelector('[data-k=jitter]'), ready ? (st.jitter == null ? null : Math.round(st.jitter)) : null, 'ms');
+  setMetric(el.querySelector('[data-k=loss]'), ready ? st.loss : null, '%');
+  setMetric(el.querySelector('[data-k=p95]'), ready ? st.p95 : null, 'ms');
+  spark(el.querySelector('canvas'), st);
+  const bits = [];
+  if (l.ip) bits.push(`${l.ip} → ${l.gw || 'no gateway'}`);
+  if (l.kind === 'wifi' && l.signal != null && l.ssid) bits.push(`signal ${l.signal}%`);
+  el.querySelector('.detail').textContent = bits.join(' · ');
+  const btn = el.querySelector('button');
+  if (inUse) { btn.textContent = 'In use'; btn.disabled = true; }
+  else if (l.status === 'Disabled') { btn.textContent = 'Turn on and use'; btn.disabled = busy; }
+  else if (l.status !== 'Up' || !l.gw) { btn.textContent = 'Use this'; btn.disabled = true; }
+  else { btn.textContent = 'Use this'; btn.disabled = busy; }
+}
+
+function renderNets(s) {
+  const box = $('nets');
+  if (!s.networks.length) { box.innerHTML = '<div class="empty">No other saved Wi-Fi networks in range.</div>'; return; }
+  const key = s.networks.map(n => n.ssid + n.signal).join('|') + busy;
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.innerHTML = '';
+  for (const n of s.networks) {
+    const row = document.createElement('div');
+    row.className = 'net';
+    row.innerHTML = '<span class="ssid"></span><span class="sig"></span><button class="ghost">Connect Wi-Fi</button>';
+    row.querySelector('.ssid').textContent = n.ssid;
+    row.querySelector('.sig').textContent = `signal ${n.signal}%`;
+    const btn = row.querySelector('button');
+    btn.disabled = busy;
+    btn.addEventListener('click', () => joinWifi(n.ssid));
+    box.appendChild(row);
+  }
+}
+
+function speed(bps) {
+  return bps >= 1048576 ? `${(bps / 1048576).toFixed(1)} MB/s` : `${Math.round(bps / 1024)} KB/s`;
+}
+
+function renderDownloads(s) {
+  const d = s.downloads;
+  if (!d) return;
+  const live = s.links.filter(l => l.status === 'Up' && l.gw);
+  const options = [{ alias: '', label: 'Same as internet now' }, ...live.map(l => ({ alias: l.alias, label: title(l) }))];
+  if (d.alias && !live.some(l => l.alias === d.alias)) {
+    const gone = s.links.find(l => l.alias === d.alias);
+    options.push({ alias: d.alias, label: gone ? title(gone) : d.alias });
+  }
+  const seg = $('dlSeg'), key = options.map(o => o.alias + '=' + o.label).join('|') + '#' + (d.alias || '');
+  if (seg.dataset.key !== key) {
+    seg.dataset.key = key;
+    seg.innerHTML = '';
+    for (const o of options) {
+      const b = document.createElement('button');
+      b.textContent = o.label;
+      b.classList.toggle('on', (d.alias || '') === o.alias);
+      b.addEventListener('click', () => chooseDownloads(o.alias));
+      seg.appendChild(b);
+    }
+  }
+  const st = $('dlStatus');
+  st.classList.toggle('err', !!d.error);
+  st.textContent = d.error || (d.active ? `${d.active} connection${d.active > 1 ? 's' : ''} · ${speed(d.rate)}` : 'Idle');
+  const w = $('dlWarn');
+  let warn = '';
+  if (d.alias && !live.some(l => l.alias === d.alias)) warn = 'That connection is offline, so downloads will fail until it comes back.';
+  else if ((d.alias || s.active) === s.active && s.links.length > 1) warn = 'Downloads use the same connection as your game right now.';
+  w.textContent = warn;
+  w.classList.toggle('show', !!warn);
+}
+
+async function chooseDownloads(alias) {
+  await window.pywebview.api.downloads(alias || null);
+  if (last) { last.downloads.alias = alias || null; renderDownloads(last); }
+}
+
+function render(s) {
+  last = s;
+  renderDownloads(s);
+  const grid = $('grid');
+  if (!s.links.length) { if (s.loaded) grid.innerHTML = '<div class="loading">No network adapters found.</div>'; return; }
+  if (grid.querySelector('.loading')) grid.innerHTML = '';
+  const seen = new Set();
+  for (const l of s.links) {
+    seen.add(l.alias);
+    if (!cards.has(l.alias)) { const el = makeCard(l.alias); cards.set(l.alias, el); grid.appendChild(el); }
+    renderCard(cards.get(l.alias), l, s);
+  }
+  for (const [alias, el] of cards) if (!seen.has(alias)) { el.remove(); cards.delete(alias); }
+  const active = s.links.find(l => l.alias === s.active);
+  $('nowName').textContent = active ? title(active) : 'none';
+  const g = active && active.stats && active.stats.ready ? active.stats.grade : null;
+  $('nowDot').style.background = g ? css('--' + g) : css('--muted');
+  renderNets(s);
+}
+
+async function tick() {
+  try { render(await window.pywebview.api.state()); } catch (e) {}
+  setTimeout(tick, 1000);
+}
+
+async function useLink(alias) {
+  if (busy) return;
+  const l = last && last.links.find(x => x.alias === alias);
+  busy = true;
+  banner(`Switching internet to ${l ? title(l) : alias}…`);
+  if (last) render(last);
+  const r = await window.pywebview.api.use(alias);
+  busy = false;
+  banner(r.ok ? `Internet now goes through ${l ? title(l) : alias}. Reconnect your game to move it over.` : r.error, !r.ok);
+}
+
+async function joinWifi(ssid) {
+  if (busy) return;
+  busy = true;
+  banner(`Connecting Wi-Fi to ${ssid}…`);
+  if (last) render(last);
+  const r = await window.pywebview.api.join(ssid);
+  busy = false;
+  banner(r.ok ? `Wi-Fi is now on ${ssid}.` : r.error, !r.ok);
+}
+
+$('rescan').addEventListener('click', async () => {
+  const b = $('rescan');
+  b.disabled = true; b.textContent = 'Scanning…';
+  await window.pywebview.api.rescan();
+  b.disabled = false; b.textContent = 'Rescan';
+});
+
+const about = $('about'), upMsg = $('up-msg'), upBtn = $('up-btn');
+const UPDATE_ERRORS = {
+  offline: "Couldn't reach GitHub. Check your connection and try again.",
+  no_release: 'No release is published on GitHub yet.',
+  rate_limited: 'GitHub is limiting requests from your network. Try again in an hour.',
+  failed: "GitHub didn't answer. Try again later.",
+  no_installer: 'The latest release has no installer yet. Try again later.',
+  download: 'The download stopped. Check your connection and try again.',
+  corrupt: "The download didn't match the release, so nothing was installed. Try again.",
+  up_to_date: 'You have the latest version.',
+};
+
+function esc(text) {
+  return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function updateState(text, cls, button, extra = '') {
+  upMsg.className = cls || '';
+  upMsg.textContent = text;
+  about.querySelector('.update .rel')?.remove();
+  about.querySelector('.up-actions a')?.remove();
+  if (extra) upMsg.insertAdjacentHTML('afterend', extra);
+  upBtn.hidden = !button;
+  if (button) { upBtn.textContent = button.text; upBtn.dataset.step = button.step; upBtn.disabled = false; }
+}
+
+async function checkUpdate() {
+  upBtn.disabled = true;
+  upBtn.textContent = 'Checking…';
+  let r;
+  try { r = await window.pywebview.api.check_update(); } catch (e) { r = { ok: false, reason: 'failed' }; }
+  if (!r.ok) return updateState(UPDATE_ERRORS[r.reason] || UPDATE_ERRORS.failed, 'alert', { text: 'Try again', step: 'check' });
+  if (!r.newer) return updateState(`You have the latest version, ${r.current}.`, 'ok', { text: 'Check again', step: 'check' });
+  const size = r.size ? ` (${(r.size / 1048576).toFixed(1)} MB)` : '';
+  updateState(`LinkSwitch ${r.latest} is available. You have ${r.current}.`, '',
+    r.size ? { text: `Update now${size}`, step: 'install' } : null,
+    r.notes ? `<div class="rel">${esc(r.notes.trim())}</div>` : '');
+  if (r.page) about.querySelector('.up-actions').insertAdjacentHTML('beforeend', `<a href="${esc(r.page)}" target="_blank" rel="noopener">What's new ↗</a>`);
+}
+
+async function installUpdate() {
+  upBtn.disabled = true;
+  upBtn.textContent = 'Downloading…';
+  upMsg.className = '';
+  upMsg.textContent = 'Downloading the installer from GitHub…';
+  let r;
+  try { r = await window.pywebview.api.install_update(); } catch (e) { r = { ok: false, reason: 'download' }; }
+  if (r.ok) return updateState(`Installing LinkSwitch ${r.version}. This window closes and the new version opens in a few seconds.`, 'ok', null);
+  updateState(UPDATE_ERRORS[r.reason] || UPDATE_ERRORS.failed, r.reason === 'up_to_date' ? 'ok' : 'alert', { text: 'Try again', step: 'check' });
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-about]')) about.showModal();
+  else if (e.target.closest('[data-close]')) about.close();
+  else if (e.target === about) {
+    const b = about.getBoundingClientRect();
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) about.close();
+  }
+  else if (e.target.closest('#up-btn')) upBtn.dataset.step === 'install' ? installUpdate() : checkUpdate();
+});
+
+window.addEventListener('pywebviewready', tick);
+window.addEventListener('resize', () => { if (last) render(last); });
+</script>
+</body>
+</html>

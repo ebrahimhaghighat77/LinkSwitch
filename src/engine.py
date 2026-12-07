@@ -10,6 +10,7 @@ import struct
 import subprocess
 import threading
 import time
+import winreg
 from collections import deque
 from pathlib import Path
 
@@ -156,6 +157,30 @@ def wifi_networks():
         if m and ssid:
             seen[ssid] = max(seen.get(ssid, 0), int(m.group(1)))
     return sorted(({"ssid": s, "signal": v} for s, v in seen.items() if s in profiles), key=lambda n: -n["signal"])
+
+
+DOWNLOAD_APPS = {
+    "abdm": re.compile(r"^AB Download Manager", re.I),
+    "idm": re.compile(r"^Internet Download Manager", re.I),
+    "fdm": re.compile(r"^Free Download Manager", re.I),
+}
+
+
+def installed_download_apps():
+    names = set()
+    for hive, flags in ((winreg.HKEY_CURRENT_USER, 0), (winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_64KEY), (winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_32KEY)):
+        try:
+            root = winreg.OpenKey(hive, r"Software\Microsoft\Windows\CurrentVersion\Uninstall", 0, winreg.KEY_READ | flags)
+        except OSError:
+            continue
+        with root:
+            for i in range(winreg.QueryInfoKey(root)[0]):
+                try:
+                    with winreg.OpenKey(root, winreg.EnumKey(root, i)) as key:
+                        names.add(winreg.QueryValueEx(key, "DisplayName")[0])
+                except OSError:
+                    pass
+    return [app for app, pattern in DOWNLOAD_APPS.items() if any(pattern.search(n) for n in names)]
 
 
 def lookup_isp(ip):
@@ -369,6 +394,7 @@ class Monitor:
         self.message = None
         self.ready = threading.Event()
         self.proxy = DownloadProxy(self)
+        self.apps = installed_download_apps()
         threading.Thread(target=self._loop, daemon=True).start()
         threading.Thread(target=self.rescan, daemon=True).start()
 
@@ -440,7 +466,7 @@ class Monitor:
         best = min(scored, key=lambda l: l["stats"]["score"])["alias"] if scored else None
         return {
             "links": links, "active": active, "best": best, "networks": networks, "message": message,
-            "loaded": self.ready.is_set(), "downloads": self.proxy.status(),
+            "loaded": self.ready.is_set(), "downloads": self.proxy.status(), "apps": self.apps,
         }
 
     def downloads(self, alias):

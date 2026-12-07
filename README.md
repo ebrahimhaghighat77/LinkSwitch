@@ -20,7 +20,7 @@ Download `LinkSwitch-Setup-<version>.exe` from [Releases](https://github.com/ebr
 ## Sending downloads through another connection
 
 1. In LinkSwitch, under **Downloads**, pick the connection downloads should use.
-2. In your download manager, set a manual **SOCKS5** proxy: host `127.0.0.1`, port `1080`. In AB Download Manager this is Settings → Proxy → Manual.
+2. In your download manager, set a manual **SOCKS5** proxy: host `127.0.0.1`, port `1080`. **How to set up** in the Downloads section detects AB Download Manager, Internet Download Manager and Free Download Manager and shows the steps for the ones installed.
 
 Only apps set to use the proxy go through it. The proxy runs while LinkSwitch is open. If the chosen connection drops, downloads pause and retry instead of moving to the game's connection.
 

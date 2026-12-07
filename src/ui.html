@@ -66,6 +66,7 @@ section.wifi, section.dl { margin-top: 22px; }
 .seg button { background: transparent; border-color: var(--line); color: var(--text); font-weight: 500; }
 .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 .dl-status { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.dl-right { display: flex; align-items: center; gap: 12px; }
 .dl-status.err, .dl-warn { color: var(--fair); }
 .dl-warn { font-size: 12.5px; display: none; }
 .dl-help { padding: 12px 16px; background: var(--soft); border-radius: 10px; color: var(--muted); font-size: 12.5px; line-height: 1.65; user-select: text; }
@@ -136,9 +137,9 @@ button.foot-link:hover { color: var(--accent); filter: none; }
 <div class="banner" id="banner"></div>
 <div class="grid" id="grid"><div class="loading">Looking for connections…</div></div>
 <section class="dl">
-  <div class="section-head"><h2>Downloads</h2><span class="dl-status" id="dlStatus"></span></div>
+  <div class="section-head"><h2>Downloads</h2><div class="dl-right"><span class="dl-status" id="dlStatus"></span><button class="ghost" id="dlHelpBtn">Setup guide</button></div></div>
   <div class="dlbox">
-    <div class="dl-text">Apps set to the SOCKS5 proxy <b>127.0.0.1:1080</b>, like AB Download Manager, download through: <button class="foot-link" id="dlHelpBtn">How to set up</button></div>
+    <div class="dl-text">Apps set to the SOCKS5 proxy <b>127.0.0.1:1080</b>, like AB Download Manager, download through:</div>
     <div class="dl-help" id="dlHelp" hidden></div>
     <div class="seg" id="dlSeg"></div>
     <div class="dl-warn" id="dlWarn"></div>
@@ -359,6 +360,7 @@ function renderDownloads(s) {
   const d = s.downloads;
   if (!d) return;
   renderHelp(s.apps);
+  if (!helpTouched) showHelp(!d.used);
   const live = s.links.filter(l => l.status === 'Up' && l.gw);
   const options = [{ alias: '', label: 'Same as internet now' }, ...live.map(l => ({ alias: l.alias, label: title(l) }))];
   if (d.alias && !live.some(l => l.alias === d.alias)) {
@@ -439,10 +441,16 @@ async function joinWifi(ssid) {
   banner(r.ok ? `Wi-Fi is now on ${ssid}.` : r.error, !r.ok);
 }
 
+let helpTouched = false;
+
+function showHelp(open) {
+  $('dlHelp').hidden = !open;
+  $('dlHelpBtn').textContent = open ? 'Hide guide' : 'Setup guide';
+}
+
 $('dlHelpBtn').addEventListener('click', () => {
-  const help = $('dlHelp');
-  help.hidden = !help.hidden;
-  $('dlHelpBtn').textContent = help.hidden ? 'How to set up' : 'Hide steps';
+  helpTouched = true;
+  showHelp($('dlHelp').hidden);
 });
 
 $('rescan').addEventListener('click', async () => {

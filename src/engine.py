@@ -277,7 +277,8 @@ def socks_reply(code):
 class DownloadProxy:
     def __init__(self, monitor):
         self.monitor = monitor
-        self.alias = load_config().get("downloads")
+        cfg = load_config()
+        self.alias, self.used = cfg.get("downloads"), bool(cfg.get("proxy_used"))
         self.lock = threading.Lock()
         self.error, self.active, self.total, self.rate = None, 0, 0, 0.0
         self.mark = (time.monotonic(), 0)
@@ -339,6 +340,11 @@ class DownloadProxy:
             with self.lock:
                 self.active += 1
             counted = True
+            if not self.used:
+                self.used = True
+                cfg = load_config()
+                cfg["proxy_used"] = True
+                save_config(cfg)
             back = threading.Thread(target=self._pipe, args=(upstream, client, True), daemon=True)
             back.start()
             self._pipe(client, upstream, False)
@@ -375,7 +381,7 @@ class DownloadProxy:
             if now - since >= 1:
                 self.rate = (self.total - base) / (now - since)
                 self.mark = (now, self.total)
-            return {"port": PROXY_PORT, "alias": self.alias, "error": self.error, "active": self.active, "rate": self.rate}
+            return {"port": PROXY_PORT, "alias": self.alias, "error": self.error, "active": self.active, "rate": self.rate, "used": self.used}
 
     def choose(self, alias):
         self.alias = alias or None

@@ -10,7 +10,7 @@ import webview
 import engine
 import updater
 
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 TITLE = "LinkSwitch"
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 ASSETS = HERE / "assets" if hasattr(sys, "_MEIPASS") else HERE.parent / "assets"

@@ -68,6 +68,10 @@ section.wifi, section.dl { margin-top: 22px; }
 .dl-status { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .dl-status.err, .dl-warn { color: var(--fair); }
 .dl-warn { font-size: 12.5px; display: none; }
+.dl-help { padding: 12px 16px; background: var(--soft); border-radius: 10px; color: var(--muted); font-size: 12.5px; line-height: 1.65; user-select: text; }
+.dl-help ol { margin: 0; padding-left: 18px; }
+.dl-help b { color: var(--text); font-weight: 600; }
+.dl-help p { margin: 8px 0 0; }
 .dl-warn.show { display: block; }
 .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .section-head h2 { font-size: 14px; margin: 0; font-weight: 600; }
@@ -132,7 +136,13 @@ button.foot-link:hover { color: var(--accent); filter: none; }
 <section class="dl">
   <div class="section-head"><h2>Downloads</h2><span class="dl-status" id="dlStatus"></span></div>
   <div class="dlbox">
-    <div class="dl-text">Apps set to the SOCKS5 proxy <b>127.0.0.1:1080</b>, like AB Download Manager, download through:</div>
+    <div class="dl-text">Apps set to the SOCKS5 proxy <b>127.0.0.1:1080</b>, like AB Download Manager, download through: <button class="foot-link" id="dlHelpBtn">How to set up</button></div>
+    <div class="dl-help" id="dlHelp" hidden><ol>
+      <li>In AB Download Manager, open <b>Settings</b>, find <b>Use Proxy</b> and click <b>Change Proxy</b>.</li>
+      <li>Choose <b>Manual Proxy</b>.</li>
+      <li>Set <b>Proxy type</b> to <b>SOCKS</b>, host to <b>127.0.0.1</b> and port to <b>1080</b>. Leave the username, the password and <b>Don't use proxy for</b> empty.</li>
+      <li>Save and start a download. The top right of this section then shows the connections and the speed. If it stays on Idle, the download isn't using the proxy.</li>
+    </ol><p>Any other app with a SOCKS5 proxy setting works the same way. Keep LinkSwitch open while downloading, or set the download manager back to No Proxy.</p></div>
     <div class="seg" id="dlSeg"></div>
     <div class="dl-warn" id="dlWarn"></div>
   </div>
@@ -400,6 +410,12 @@ async function joinWifi(ssid) {
   busy = false;
   banner(r.ok ? `Wi-Fi is now on ${ssid}.` : r.error, !r.ok);
 }
+
+$('dlHelpBtn').addEventListener('click', () => {
+  const help = $('dlHelp');
+  help.hidden = !help.hidden;
+  $('dlHelpBtn').textContent = help.hidden ? 'How to set up' : 'Hide steps';
+});
 
 $('rescan').addEventListener('click', async () => {
   const b = $('rescan');

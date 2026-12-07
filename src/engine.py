@@ -3,6 +3,7 @@ import http.client
 import json
 import logging
 import os
+import random
 import re
 import socket
 import statistics
@@ -329,8 +330,16 @@ class DownloadProxy:
             source = self.monitor.ip_of(self.alias)
             if not source:
                 raise LinkDown()
-        addr = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)[0][4]
-        return socket.create_connection(addr, timeout=15, source_address=(source, 0) if source else None)
+        # Spread connections over every server address: a fixed first pick keeps hitting the same broken mirror.
+        addrs = [a[4] for a in socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)]
+        random.shuffle(addrs)
+        error = None
+        for addr in addrs[:4]:
+            try:
+                return socket.create_connection(addr, timeout=10, source_address=(source, 0) if source else None)
+            except OSError as e:
+                error = e
+        raise error or OSError("no address")
 
     def _socks(self, client):
         _, methods = recv_exact(client, 2)

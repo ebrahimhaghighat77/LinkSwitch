@@ -13,6 +13,7 @@ import time
 import winreg
 from collections import deque
 from pathlib import Path
+from urllib.parse import urlsplit
 
 NO_WINDOW = 0x08000000
 TARGET = ("217.218.127.127", 53)
@@ -274,6 +275,17 @@ def socks_reply(code):
     return bytes([5, code, 0, 1, 0, 0, 0, 0, 0, 0])
 
 
+HTTP_REASONS = {400: "Bad Request", 502: "Bad Gateway", 503: "Service Unavailable"}
+
+
+def http_reply(code):
+    return f"HTTP/1.1 {code} {HTTP_REASONS[code]}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode()
+
+
+class LinkDown(Exception):
+    pass
+
+
 class DownloadProxy:
     def __init__(self, monitor):
         self.monitor = monitor
@@ -299,47 +311,100 @@ class DownloadProxy:
             threading.Thread(target=self._handle, args=(client,), daemon=True).start()
 
     def _handle(self, client):
-        upstream, counted = None, False
         try:
             client.settimeout(15)
-            ver, methods = recv_exact(client, 2)
-            if ver != 5:
+            first = client.recv(1, socket.MSG_PEEK)
+            if first == b"\x05":
+                self._socks(client)
+            elif first:
+                self._http(client)
+        except (OSError, ValueError, UnicodeError):
+            pass
+        finally:
+            client.close()
+
+    def _connect(self, host, port):
+        source = None
+        if self.alias:
+            source = self.monitor.ip_of(self.alias)
+            if not source:
+                raise LinkDown()
+        addr = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)[0][4]
+        return socket.create_connection(addr, timeout=15, source_address=(source, 0) if source else None)
+
+    def _socks(self, client):
+        _, methods = recv_exact(client, 2)
+        recv_exact(client, methods)
+        client.sendall(b"\x05\x00")
+        _, cmd, _, atyp = recv_exact(client, 4)
+        if atyp == 1:
+            host = socket.inet_ntoa(recv_exact(client, 4))
+        elif atyp == 3:
+            host = recv_exact(client, recv_exact(client, 1)[0]).decode("idna")
+        elif atyp == 4:
+            recv_exact(client, 16)
+            host = None
+        else:
+            return
+        port = int.from_bytes(recv_exact(client, 2), "big")
+        if cmd != 1 or host is None:
+            client.sendall(socks_reply(7 if cmd != 1 else 8))
+            return
+        try:
+            upstream = self._connect(host, port)
+        except LinkDown:
+            client.sendall(socks_reply(3))
+            return
+        except OSError:
+            client.sendall(socks_reply(5))
+            return
+        bound_ip, bound_port = upstream.getsockname()[:2]
+        client.sendall(b"\x05\x00\x00\x01" + socket.inet_aton(bound_ip) + bound_port.to_bytes(2, "big"))
+        self._relay(client, upstream, b"")
+
+    def _http(self, client):
+        data = b""
+        while b"\r\n\r\n" not in data:
+            chunk = client.recv(65536)
+            if not chunk or len(data) > 65536:
                 return
-            recv_exact(client, methods)
-            client.sendall(b"\x05\x00")
-            _, cmd, _, atyp = recv_exact(client, 4)
-            if atyp == 1:
-                host = socket.inet_ntoa(recv_exact(client, 4))
-            elif atyp == 3:
-                host = recv_exact(client, recv_exact(client, 1)[0]).decode("idna")
-            elif atyp == 4:
-                recv_exact(client, 16)
-                host = None
-            else:
+            data += chunk
+        head, rest = data.split(b"\r\n\r\n", 1)
+        lines = head.decode("latin-1").split("\r\n")
+        method, target, version = lines[0].split(" ", 2)
+        tunnel = method.upper() == "CONNECT"
+        if tunnel:
+            host, _, port = target.rpartition(":")
+            host, port, prefix = host.strip("[]"), int(port), rest
+        else:
+            url = urlsplit(target)
+            if url.scheme != "http" or not url.hostname:
+                client.sendall(http_reply(400))
                 return
-            port = int.from_bytes(recv_exact(client, 2), "big")
-            if cmd != 1 or host is None:
-                client.sendall(socks_reply(7 if cmd != 1 else 8))
-                return
-            source = None
-            if self.alias:
-                source = self.monitor.ip_of(self.alias)
-                if not source:
-                    client.sendall(socks_reply(3))
-                    return
-            try:
-                addr = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)[0][4]
-                upstream = socket.create_connection(addr, timeout=15, source_address=(source, 0) if source else None)
-            except OSError:
-                client.sendall(socks_reply(5))
-                return
-            bound_ip, bound_port = upstream.getsockname()[:2]
-            client.sendall(b"\x05\x00\x00\x01" + socket.inet_aton(bound_ip) + bound_port.to_bytes(2, "big"))
+            host, port = url.hostname, url.port or 80
+            path = (url.path or "/") + (f"?{url.query}" if url.query else "")
+            headers = [h for h in lines[1:] if not h.lower().startswith(("proxy-connection:", "proxy-authorization:"))]
+            prefix = "\r\n".join([f"{method} {path} {version}", *headers]).encode("latin-1") + b"\r\n\r\n" + rest
+        try:
+            upstream = self._connect(host, port)
+        except LinkDown:
+            client.sendall(http_reply(503))
+            return
+        except OSError:
+            client.sendall(http_reply(502))
+            return
+        if tunnel:
+            client.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+        self._relay(client, upstream, prefix)
+
+    def _relay(self, client, upstream, prefix):
+        with self.lock:
+            self.active += 1
+        try:
+            if prefix:
+                upstream.sendall(prefix)
             client.settimeout(None)
             upstream.settimeout(None)
-            with self.lock:
-                self.active += 1
-            counted = True
             if not self.used:
                 self.used = True
                 cfg = load_config()
@@ -349,15 +414,10 @@ class DownloadProxy:
             back.start()
             self._pipe(client, upstream, False)
             back.join()
-        except (OSError, ValueError, UnicodeError):
-            pass
         finally:
-            if counted:
-                with self.lock:
-                    self.active -= 1
-            for s in (client, upstream):
-                if s:
-                    s.close()
+            with self.lock:
+                self.active -= 1
+            upstream.close()
 
     def _pipe(self, src, dst, count):
         try:

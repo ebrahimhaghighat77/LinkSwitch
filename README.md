@@ -7,7 +7,7 @@ LinkSwitch shows the live quality of every internet connection on a Windows PC, 
 - **Live quality for every connection.** Each connected adapter is measured in parallel, 4 times a second, with UDP queries sent from that adapter only. Cards show ping, jitter, packet loss, the worst 5% and a 30-second graph where lost packets show as red bars. First results appear in about 5 seconds.
 - **Best for gaming.** The connection with the lowest combined ping, jitter and loss gets a green badge.
 - **One-click switching.** "Use this" makes that connection the Windows default route and pushes the others back. A turned-off adapter is turned on first. LinkSwitch asks for administrator rights once when it opens, so switching needs no further prompts.
-- **Downloads on another connection.** A built-in SOCKS5 proxy on `127.0.0.1:1080` sends traffic out through the connection you pick, so a download manager can use one modem while your game uses another.
+- **Downloads on another connection.** A built-in proxy on `127.0.0.1:1080` (HTTP and SOCKS5 on the same port) sends traffic out through the connection you pick, so a download manager can use one modem while your game uses another.
 - **Other saved Wi-Fi networks** in range can be joined from the app.
 - **Updates.** About → Check for updates finds a newer release here and installs it.
 
@@ -20,7 +20,7 @@ Download `LinkSwitch-Setup-<version>.exe` from [Releases](https://github.com/ebr
 ## Sending downloads through another connection
 
 1. In LinkSwitch, under **Downloads**, pick the connection downloads should use.
-2. In your download manager, set a manual **SOCKS5** proxy: host `127.0.0.1`, port `1080`. The **Setup guide** in the Downloads section (open until the proxy carries its first download) detects AB Download Manager, Internet Download Manager and Free Download Manager and shows the steps for the ones installed.
+2. In your download manager, set a manual **HTTP** or **SOCKS5** proxy: host `127.0.0.1`, port `1080`. The **Setup guide** in the Downloads section (open until the proxy carries its first download) detects AB Download Manager, Internet Download Manager and Free Download Manager and shows the steps for the ones installed.
 
 Only apps set to use the proxy go through it. The proxy runs while LinkSwitch is open. If the chosen connection drops, downloads pause and retry instead of moving to the game's connection.
 

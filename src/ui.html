@@ -139,7 +139,7 @@ button.foot-link:hover { color: var(--accent); filter: none; }
 <section class="dl">
   <div class="section-head"><h2>Downloads</h2><div class="dl-right"><span class="dl-status" id="dlStatus"></span><button class="ghost" id="dlHelpBtn">Setup guide</button></div></div>
   <div class="dlbox">
-    <div class="dl-text">Apps set to the SOCKS5 proxy <b>127.0.0.1:1080</b>, like AB Download Manager, download through:</div>
+    <div class="dl-text">Apps set to the proxy <b>127.0.0.1:1080</b> (HTTP or SOCKS5), like AB Download Manager, download through:</div>
     <div class="dl-help" id="dlHelp" hidden></div>
     <div class="seg" id="dlSeg"></div>
     <div class="dl-warn" id="dlWarn"></div>
@@ -326,15 +326,15 @@ const GUIDES = {
   abdm: ['AB Download Manager', [
     'Open <b>Settings</b>, find <b>Use Proxy</b> and click <b>Change Proxy</b>.',
     'Choose <b>Manual Proxy</b>.',
-    "Set <b>Proxy type</b> to <b>SOCKS</b>, host to <b>127.0.0.1</b> and port to <b>1080</b>. Leave the username, the password and <b>Don't use proxy for</b> empty, then save.",
+    "Leave <b>Proxy type</b> on <b>HTTP</b> (SOCKS works too), set host to <b>127.0.0.1</b> and port to <b>1080</b>. Leave the username, the password and <b>Don't use proxy for</b> empty, then save.",
   ]],
   idm: ['Internet Download Manager', [
     'Open <b>Options</b> and go to the <b>Proxy / Socks</b> tab.',
-    'Turn on the SOCKS setting, pick <b>SOCKS 5</b> if it asks for a version, and enter <b>127.0.0.1</b> with port <b>1080</b>.',
+    'Turn on the proxy and enter <b>127.0.0.1</b> with port <b>1080</b>. HTTP and SOCKS 5 both work.',
   ]],
   fdm: ['Free Download Manager', [
     'Open <b>Settings</b> and find the proxy settings.',
-    'Set a manual <b>SOCKS5</b> proxy with address <b>127.0.0.1</b> and port <b>1080</b>.',
+    'Set a manual <b>HTTP</b> or <b>SOCKS5</b> proxy with address <b>127.0.0.1</b> and port <b>1080</b>.',
   ]],
 };
 const CHECK_STEP = 'Start a download. The top right of this section then shows the connections and the speed. If it stays on Idle, the download isn\'t using the proxy.';
@@ -347,8 +347,8 @@ function renderHelp(apps) {
   const list = steps => `<ol>${[...steps, CHECK_STEP].map(s => `<li>${s}</li>`).join('')}</ol>`;
   let html = found.length
     ? found.map(a => `<h4>${GUIDES[a][0]} (found on this PC)</h4>${list(GUIDES[a][1])}`).join('')
-    : `<h4>No supported download manager found on this PC</h4>${list(['In your download manager, open its proxy settings and set a manual <b>SOCKS5</b> proxy with host <b>127.0.0.1</b> and port <b>1080</b>.'])}`;
-  html += '<p>Any app with a SOCKS5 proxy setting works the same way. Keep LinkSwitch open while downloading, or set the app back to no proxy.</p>';
+    : `<h4>No supported download manager found on this PC</h4>${list(['In your download manager, open its proxy settings and set a manual <b>HTTP</b> or <b>SOCKS5</b> proxy with host <b>127.0.0.1</b> and port <b>1080</b>.'])}`;
+  html += '<p>Any app with an HTTP or SOCKS5 proxy setting works the same way. Keep LinkSwitch open while downloading, or set the app back to no proxy.</p>';
   box.innerHTML = html;
 }
 

@@ -1,5 +1,7 @@
 # LinkSwitch
 
+[![Latest release](https://img.shields.io/github/v/release/ebrahimhaghighat77/LinkSwitch)](https://github.com/ebrahimhaghighat77/LinkSwitch/releases/latest) [![Downloads](https://img.shields.io/github/downloads/ebrahimhaghighat77/LinkSwitch/total)](https://github.com/ebrahimhaghighat77/LinkSwitch/releases)
+
 LinkSwitch shows the live quality of every internet connection on a Windows PC, points out the best one for gaming and switches Windows to it in one click. It is built for setups with several modems at once: Ethernet, USB tethering and Wi-Fi side by side.
 
 ## What it does
@@ -33,6 +35,12 @@ Requires Windows, Python 3.13 with `pywebview` and `pyinstaller`, and NSIS (`mak
 ```
 
 The installer is written to `dist\LinkSwitch-Setup-<version>.exe`. Releases must be tagged `v<version>` with that file attached, or the in-app updater won't find them.
+
+## Buy me a coffee
+
+If LinkSwitch helped you, you can say thanks with a coffee in USDT, Litecoin or Bitcoin. No account needed.
+
+<a href="https://scidev.dev/coffee/"><img src="https://raw.githubusercontent.com/SciDev-Team/Sci-Rescue/main/assets/buy-me-a-coffee.png" width="201" alt="Buy me a coffee"></a>
 
 ## Credits
 
